@@ -6,5 +6,19 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: process.env.VITE_BASE ?? "/ai-daily-chronicle-live/",
-  build: { sourcemap: false, chunkSizeWarningLimit: 600 },
+  build: {
+    sourcemap: false,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules\/react\// },
+            { name: "react-dom", test: /node_modules\/(react-dom|scheduler)\// },
+            { name: "router", test: /node_modules\/react-router/ },
+          ],
+        },
+      },
+    },
+  },
 });
