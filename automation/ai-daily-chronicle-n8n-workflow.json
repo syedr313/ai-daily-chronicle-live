@@ -1,0 +1,1305 @@
+{
+  "name": "AI Daily Chronicle — Daily Edition Publisher",
+  "nodes": [
+    {
+      "id": "ca6fd4c0-1d51-4c86-8330-118e7e86bf67",
+      "name": "Schedule — Daily 06:30 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -900,
+        -160
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "notes": "Daily 06:30. Timezone is workflow-level: Settings > Timezone = Asia/Kolkata (already set in this JSON)."
+    },
+    {
+      "id": "5642e93a-b6c8-4f8e-8b76-addcbc781047",
+      "name": "Manual Trigger (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        40
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "105df6c0-8375-4272-8a1f-2aa4eb565592",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -680,
+        -60
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84b2b3b5-5864-4d70-8f29-bce5aae8ca6f",
+              "name": "editionDate",
+              "value": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "ef20d97f-c7ed-4159-8170-fae86df782a4",
+              "name": "webhookUrl",
+              "value": "https://api.github.com/repos/syedr313/ai-daily-chronicle-live/dispatches",
+              "type": "string"
+            },
+            {
+              "id": "4ec6650d-9201-49d0-8e89-67c34975afda",
+              "name": "dryRun",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "c68754ce-d7e0-4ecc-8397-c9665f0cc188",
+              "name": "maxArticles",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "80e9b979-40ac-4752-976e-394b8f39fec4",
+              "name": "perSourceCap",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "3f856b54-e54e-41f2-91fa-aad39d77dc57",
+              "name": "minArticles",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "notes": "Single place to configure. dryRun=false means a manual run WILL post. Set dryRun=true to test without posting. Secrets are NOT here: Authorization comes from the Header Auth credential on the POST node; x-webhook-secret header placeholder is on the POST node for generic receivers."
+    },
+    {
+      "id": "bd176362-6c28-48bc-9b20-135184947783",
+      "name": "Fetch — Hacker News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        -420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "2bc3f719-d094-4168-852d-ba140b008d4b",
+      "name": "Normalize — Hacker News",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        -420
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\nconst hits = $input.first()?.json?.hits || [];\nconst articles = hits.filter(h=>h && h.title && (h.points||0)>=50).map(h=>({\n  title: stripHtml(h.title),\n  url: httpsOnly(h.url) || ('https://news.ycombinator.com/item?id='+h.objectID),\n  source:'Hacker News', category:'Other', summary:'',\n  publishedAt: iso(h.created_at), score: h.points||0, _tags:[]\n})).filter(a=>a.title && a.url);\nreturn [{json:{source:'Hacker News', articles}}];"
+      },
+      "notes": "Why Code: Hacker News payload shape needs per-source mapping, https-only URL check, HTML-strip + 280-char summary cap and quality filters; native nodes would need 4+ glue nodes and still miss the fallbacks."
+    },
+    {
+      "id": "46b22f99-0349-4fc1-b307-7495b0e0ad36",
+      "name": "Source Failed — Hacker News",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -200,
+        -325
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ba8a800-9b2a-4462-944e-4e642dd4224a",
+              "name": "source",
+              "value": "Hacker News",
+              "type": "string"
+            },
+            {
+              "id": "12434019-95b6-4a1d-bfd1-7504ba3ae1d0",
+              "name": "articles",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "5567d8d3-831c-438a-9c4e-c49da3d66a16",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'fetch failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Error-output landing: empty articles so Merge still gets all 5 inputs; one dead source degrades the edition, never blocks it."
+    },
+    {
+      "id": "3aa9a21b-ce09-4a64-993f-d8f8229baa03",
+      "name": "Fetch — Dev.to",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        -210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://dev.to/api/articles?per_page=30&top=1",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "c7ee8b8c-660f-4042-b087-f7ca72565299",
+      "name": "Normalize — Dev.to",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        -210
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\nconst bad = new Set(['discuss','weeklyretro','watercooler','meta']);\nconst items = $input.all().map(i=>i.json).filter(a=>a && a.title && a.url);\nconst articles = items.filter(a=>{\n    const tags=(a.tag_list||[]).map(t=>String(t).toLowerCase());\n    return (a.positive_reactions_count||0)>=5 && !tags.some(t=>bad.has(t));\n  }).map(a=>({\n    title: stripHtml(a.title), url: httpsOnly(a.url), source:'Dev.to', category:'Other',\n    summary: trunc(a.description||''), publishedAt: iso(a.published_at),\n    score: a.positive_reactions_count||0, _tags:(a.tag_list||[]).map(String)\n  })).filter(a=>a.title && a.url);\nreturn [{json:{source:'Dev.to', articles}}];"
+      },
+      "notes": "Why Code: Dev.to payload shape needs per-source mapping, https-only URL check, HTML-strip + 280-char summary cap and quality filters; native nodes would need 4+ glue nodes and still miss the fallbacks."
+    },
+    {
+      "id": "c8334ea9-9df4-421b-98ff-0f6cd48e2295",
+      "name": "Source Failed — Dev.to",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -200,
+        -115
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f8745369-1ca5-4dc5-98ba-08e401b6f7d7",
+              "name": "source",
+              "value": "Dev.to",
+              "type": "string"
+            },
+            {
+              "id": "8b031f97-3e52-4e28-b7b0-6e284b997af0",
+              "name": "articles",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "652e7bf7-6101-4390-930d-95ccd5d70700",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'fetch failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Error-output landing: empty articles so Merge still gets all 5 inputs; one dead source degrades the edition, never blocks it."
+    },
+    {
+      "id": "7594b4c0-2ce5-44d4-987e-7624361e526b",
+      "name": "Fetch — TechCrunch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://techcrunch.com/feed/",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/atom+xml, application/xml, text/xml"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Official publisher feed fetched over HTTP so a descriptive User-Agent can be sent (RSS Feed Read node got HTTP 403 from TechCrunch in testing)."
+    },
+    {
+      "id": "cb4a525e-1be7-43ab-b59a-506997244201",
+      "name": "Parse — TechCrunch XML",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        0
+      ],
+      "parameters": {
+        "mode": "xmlToJson",
+        "dataPropertyName": "data",
+        "options": {
+          "explicitArray": false,
+          "mergeAttrs": true,
+          "trim": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Parses RSS 2.0 / Atom. Full-text fields are discarded in Normalize; only title/link/date/short summary are used, with attribution + link-back."
+    },
+    {
+      "id": "58995e49-f93e-45b8-9663-2b9d330e711f",
+      "name": "Normalize — TechCrunch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\n// Input: one item from XML node. RSS: rss.channel.item[]; Atom: feed.entry[].\nconst root = $input.first()?.json || {};\nconst rawItems = root?.rss?.channel?.item || root?.feed?.entry || [];\nconst items = (Array.isArray(rawItems) ? rawItems : [rawItems]).filter(a=>a && a.title);\nconst val = x => Array.isArray(x) ? val(x[0]) : (x && typeof x==='object' ? (x._ ?? '') : (x ?? ''));\nconst linkOf = a => {\n  const l = a.link;\n  if (typeof l==='string') return l;\n  const arr = Array.isArray(l) ? l : [l];\n  const pick = arr.find(x=>x && (x.rel==='alternate' || !x.rel)) || arr[0] || {};\n  return pick.href || val(a.guid) || val(a.id) || '';\n};\nconst catsOf = a => [].concat(a.category||[]).map(c=>typeof c==='string'?c:(c?.term||c?._||'')).filter(Boolean);\n// Summary ONLY from feed-provided short description/summary. Full-text fields\n// (content, content:encoded) are deliberately never read.\nconst articles = items.map(a=>({\n  title: stripHtml(val(a.title)), url: httpsOnly(linkOf(a)), source:'TechCrunch', category:'Other',\n  summary: trunc(val(a.description) || val(a.summary) || ''),\n  publishedAt: iso(val(a.pubDate) || val(a.published) || val(a.updated)), score: 0, _tags: catsOf(a)\n})).filter(a=>a.title && a.url);\nreturn [{json:{source:'TechCrunch', articles}}];"
+      },
+      "notes": "Why Code: TechCrunch payload shape needs per-source mapping, https-only URL check, HTML-strip + 280-char summary cap and quality filters; native nodes would need 4+ glue nodes and still miss the fallbacks."
+    },
+    {
+      "id": "a0894d86-75bf-4022-83d8-fe3e811a6cd7",
+      "name": "Source Failed — TechCrunch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -200,
+        95
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "66aee944-1405-4faf-b558-24d5174c646f",
+              "name": "source",
+              "value": "TechCrunch",
+              "type": "string"
+            },
+            {
+              "id": "f391dd36-64dc-4fda-8c17-e7b649cdfc0e",
+              "name": "articles",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "c2e7203c-e187-4d61-a1f9-7ceeea2db44e",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'fetch failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Error-output landing: empty articles so Merge still gets all 5 inputs; one dead source degrades the edition, never blocks it."
+    },
+    {
+      "id": "b30bd9d5-a9b6-4bb9-ba8b-35da8ba69315",
+      "name": "Fetch — The Verge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        210
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.theverge.com/rss/index.xml",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/atom+xml, application/xml, text/xml"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Official publisher feed fetched over HTTP so a descriptive User-Agent can be sent (RSS Feed Read node got HTTP 403 from TechCrunch in testing)."
+    },
+    {
+      "id": "b8327160-8dce-4580-9407-ec59c7d1a42a",
+      "name": "Parse — The Verge XML",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        210
+      ],
+      "parameters": {
+        "mode": "xmlToJson",
+        "dataPropertyName": "data",
+        "options": {
+          "explicitArray": false,
+          "mergeAttrs": true,
+          "trim": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Parses RSS 2.0 / Atom. Full-text fields are discarded in Normalize; only title/link/date/short summary are used, with attribution + link-back."
+    },
+    {
+      "id": "f9e30acc-35a9-4c62-bb94-0ce777d8dcb4",
+      "name": "Normalize — The Verge",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        210
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\n// Input: one item from XML node. RSS: rss.channel.item[]; Atom: feed.entry[].\nconst root = $input.first()?.json || {};\nconst rawItems = root?.rss?.channel?.item || root?.feed?.entry || [];\nconst items = (Array.isArray(rawItems) ? rawItems : [rawItems]).filter(a=>a && a.title);\nconst val = x => Array.isArray(x) ? val(x[0]) : (x && typeof x==='object' ? (x._ ?? '') : (x ?? ''));\nconst linkOf = a => {\n  const l = a.link;\n  if (typeof l==='string') return l;\n  const arr = Array.isArray(l) ? l : [l];\n  const pick = arr.find(x=>x && (x.rel==='alternate' || !x.rel)) || arr[0] || {};\n  return pick.href || val(a.guid) || val(a.id) || '';\n};\nconst catsOf = a => [].concat(a.category||[]).map(c=>typeof c==='string'?c:(c?.term||c?._||'')).filter(Boolean);\n// Summary ONLY from feed-provided short description/summary. Full-text fields\n// (content, content:encoded) are deliberately never read.\nconst articles = items.map(a=>({\n  title: stripHtml(val(a.title)), url: httpsOnly(linkOf(a)), source:'The Verge', category:'Other',\n  summary: trunc(val(a.description) || val(a.summary) || ''),\n  publishedAt: iso(val(a.pubDate) || val(a.published) || val(a.updated)), score: 0, _tags: catsOf(a)\n})).filter(a=>a.title && a.url);\nreturn [{json:{source:'The Verge', articles}}];"
+      },
+      "notes": "Why Code: The Verge payload shape needs per-source mapping, https-only URL check, HTML-strip + 280-char summary cap and quality filters; native nodes would need 4+ glue nodes and still miss the fallbacks."
+    },
+    {
+      "id": "fde29fee-3a06-41c6-9510-004188668058",
+      "name": "Source Failed — The Verge",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -200,
+        305
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "296c3136-76a7-454f-8350-083d3490806c",
+              "name": "source",
+              "value": "The Verge",
+              "type": "string"
+            },
+            {
+              "id": "fd6c4025-e1ac-4623-b8b5-a5bf1ff18cc9",
+              "name": "articles",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "a57eb75a-9f4c-4adc-b92d-5aeed4a3e0bb",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'fetch failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Error-output landing: empty articles so Merge still gets all 5 inputs; one dead source degrades the edition, never blocks it."
+    },
+    {
+      "id": "c96d6a44-9ad7-48d9-9439-e110d4bb053e",
+      "name": "Fetch — Ars Technica",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://feeds.arstechnica.com/arstechnica/index",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/atom+xml, application/xml, text/xml"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Official publisher feed fetched over HTTP so a descriptive User-Agent can be sent (RSS Feed Read node got HTTP 403 from TechCrunch in testing)."
+    },
+    {
+      "id": "c7a14795-fb9b-4857-8671-5f67d9cc76bf",
+      "name": "Parse — Ars Technica XML",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        420
+      ],
+      "parameters": {
+        "mode": "xmlToJson",
+        "dataPropertyName": "data",
+        "options": {
+          "explicitArray": false,
+          "mergeAttrs": true,
+          "trim": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Parses RSS 2.0 / Atom. Full-text fields are discarded in Normalize; only title/link/date/short summary are used, with attribution + link-back."
+    },
+    {
+      "id": "71bd0107-3c06-490a-8c7c-48639df828ab",
+      "name": "Normalize — Ars Technica",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\n// Input: one item from XML node. RSS: rss.channel.item[]; Atom: feed.entry[].\nconst root = $input.first()?.json || {};\nconst rawItems = root?.rss?.channel?.item || root?.feed?.entry || [];\nconst items = (Array.isArray(rawItems) ? rawItems : [rawItems]).filter(a=>a && a.title);\nconst val = x => Array.isArray(x) ? val(x[0]) : (x && typeof x==='object' ? (x._ ?? '') : (x ?? ''));\nconst linkOf = a => {\n  const l = a.link;\n  if (typeof l==='string') return l;\n  const arr = Array.isArray(l) ? l : [l];\n  const pick = arr.find(x=>x && (x.rel==='alternate' || !x.rel)) || arr[0] || {};\n  return pick.href || val(a.guid) || val(a.id) || '';\n};\nconst catsOf = a => [].concat(a.category||[]).map(c=>typeof c==='string'?c:(c?.term||c?._||'')).filter(Boolean);\n// Summary ONLY from feed-provided short description/summary. Full-text fields\n// (content, content:encoded) are deliberately never read.\nconst articles = items.map(a=>({\n  title: stripHtml(val(a.title)), url: httpsOnly(linkOf(a)), source:'Ars Technica', category:'Other',\n  summary: trunc(val(a.description) || val(a.summary) || ''),\n  publishedAt: iso(val(a.pubDate) || val(a.published) || val(a.updated)), score: 0, _tags: catsOf(a)\n})).filter(a=>a.title && a.url);\nreturn [{json:{source:'Ars Technica', articles}}];"
+      },
+      "notes": "Why Code: Ars Technica payload shape needs per-source mapping, https-only URL check, HTML-strip + 280-char summary cap and quality filters; native nodes would need 4+ glue nodes and still miss the fallbacks."
+    },
+    {
+      "id": "f34261f2-1d5a-4382-8edd-56cf4c998bb5",
+      "name": "Source Failed — Ars Technica",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -200,
+        515
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a4fbcc89-4186-4030-8a4d-5740325790b7",
+              "name": "source",
+              "value": "Ars Technica",
+              "type": "string"
+            },
+            {
+              "id": "29c786d8-222f-4bc6-9f2a-f68e5845953b",
+              "name": "articles",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "2a473d84-1a4d-4818-a205-55cbae1d7cce",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'fetch failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Error-output landing: empty articles so Merge still gets all 5 inputs; one dead source degrades the edition, never blocks it."
+    },
+    {
+      "id": "6f9f1ec0-22dc-4404-bd68-d081c32de848",
+      "name": "Merge — All Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        60,
+        -60
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 5,
+        "options": {}
+      },
+      "notes": "numberInputs MUST stay 5 (default 2 silently drops sources). Each input gets either Normalize output or Source Failed output."
+    },
+    {
+      "id": "ed475983-4be5-40ba-93e7-145f24f1038b",
+      "name": "Build Edition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        -60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst stripHtml = s => String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'\"').replace(/&#0?39;|&apos;/gi,\"'\").replace(/\\s+/g,' ').trim();\nconst trunc = (s,n=280) => { s=stripHtml(s); return s.length<=n ? s : s.slice(0,n-1).trimEnd()+'\\u2026'; };\nconst httpsOnly = u => { const v=String(u||'').trim(); return /^https:\\/\\/[^\\s/]+\\.[^\\s]+$/i.test(v) ? v : null; }; // no URL global in sandbox\nconst iso = d => { const t=Date.parse(d||''); return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString(); };\n\nconst cfg = $('Config').first().json;\nconst inputs = $input.all().map(i=>i.json);\nconst stats = { perSource:{}, errors:[], duplicatesRemoved:0, droppedStale:0, droppedNonHttps:0 };\nlet all = [];\nfor (const inp of inputs) {\n  stats.perSource[inp.source] = (inp.articles||[]).length;\n  if (inp.error) stats.errors.push(inp.source + ': ' + inp.error);\n  all.push(...(inp.articles||[]));\n}\nconst cutoff = Date.now() - 48*3600*1000;\nall = all.filter(a=>{\n  if (!a.url || !a.url.startsWith('https://')) { stats.droppedNonHttps++; return false; }\n  if (Date.parse(a.publishedAt) < cutoff) { stats.droppedStale++; return false; }\n  return true;\n});\nconst canon = u => String(u).toLowerCase().replace(/^https?:\\/\\//,'').replace(/^www\\./,'').split('#')[0]\n  .replace(/([?&])(utm_[^=&]+|ref|source)=[^&]*/g,'$1').replace(/[?&]+$/,'').replace(/\\/$/,'');\nconst fingerprint = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();\nconst byKey = new Map();\nfor (const a of all) {\n  for (const key of ['u:'+canon(a.url), 't:'+fingerprint(a.title)]) {\n    const prev = byKey.get(key);\n    if (prev && prev !== a) {\n      stats.duplicatesRemoved++;\n      const keep = (a.score||0) > (prev.score||0) ? a : prev;\n      const drop = keep===a ? prev : a;\n      drop._dropped = true;\n      byKey.set('u:'+canon(keep.url), keep); byKey.set('t:'+fingerprint(keep.title), keep);\n    } else if (!prev) byKey.set(key, a);\n  }\n}\nall = all.filter(a=>!a._dropped);\nconst CATS = {\n  AI:['ai','artificial intelligence','llm','openai','anthropic','machine learning','chatgpt','gemini','model','neural','generative'],\n  Security:['security','breach','vulnerability','ransomware','malware','hacker','backdoor','exploit','phishing','cyber'],\n  Startups:['startup','funding','raises','seed round','series a','series b','yc ','y combinator','founder'],\n  Gadgets:['iphone','android','review','gadget','wearable','laptop','phone','camera','headphones','smartwatch'],\n  Software:['open source','developer','programming','api','github','javascript','python','software','framework','database','devops'],\n  Science:['space','climate','research','nasa','physics','biology','quantum','telescope','scientists'],\n  Business:['earnings','stock','acquisition','acquires','market','revenue','shares','ceo','antitrust','regulation']\n};\nfunction categorize(a){\n  const hay = (' '+a.title+' '+(a._tags||[]).join(' ')+' ').toLowerCase();\n  let best='Other', bestScore=0;\n  for (const [cat,words] of Object.entries(CATS)) {\n    let s=0;\n    for (const w of words) if (hay.includes(w)) s += (a._tags||[]).join(' ').toLowerCase().includes(w) ? 2 : 1;\n    if (s>bestScore){ bestScore=s; best=cat; }\n  }\n  return best;\n}\nfor (const a of all) {\n  a.category = categorize(a);\n  const hoursOld = Math.max(0,(Date.now()-Date.parse(a.publishedAt))/3600000);\n  a._rank = (a.source==='Hacker News'||a.source==='Dev.to')\n    ? Math.log10(1+(a.score||0))*10 + Math.max(0,10-hoursOld/5)\n    : Math.max(0,30-hoursOld);\n}\nall.sort((x,y)=>y._rank-x._rank);\nconst perSourceCap = cfg.perSourceCap||8, maxArticles = cfg.maxArticles||30;\nconst counts={}; const picked=[];\nfor (const a of all) {\n  if (picked.length>=maxArticles) break;\n  counts[a.source]=(counts[a.source]||0);\n  if (counts[a.source]>=perSourceCap) continue;\n  counts[a.source]++; picked.push(a);\n}\nconst articles = picked.map(a=>({\n  title:a.title, url:a.url, source:a.source, category:a.category,\n  summary:trunc(a.summary||''), publishedAt:a.publishedAt, score:a.score||0\n}));\nstats.publishedPerSource = counts;\nconst date = cfg.editionDate;\nconst nice = DateTime.fromISO(date).setZone('Asia/Kolkata').toFormat('d LLLL yyyy');\nreturn [{json:{ date, title:'AI Daily Chronicle \\u2014 '+nice, articles, stats }}];\n"
+      },
+      "notes": "Why Code: canonical-URL + title-fingerprint dedupe keeping best copy, keyword categorization, cross-source rank normalization and per-source/total caps in one all-items pass; native Remove Duplicates/Sort cannot canonicalize or keep-best."
+    },
+    {
+      "id": "deaa03e5-363e-4567-89f5-14665c9265b9",
+      "name": "Guard — Enough Articles & Not Dry Run",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        540,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "ed651371-005f-4fee-b3ed-d55f970ec5e6",
+              "leftValue": "={{ $json.articles.length }}",
+              "rightValue": "={{ $('Config').first().json.minArticles }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "67df94e1-fea5-403f-89a7-701c4e1d2f0d",
+              "leftValue": "={{ $('Config').first().json.dryRun }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "False branch is a real destination (log-only), never a dead end: dry runs and thin editions stop cleanly without posting."
+    },
+    {
+      "id": "29f3f25a-f374-40a9-bab8-a0f48405b9b7",
+      "name": "POST — Edition Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.webhookUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "User-Agent",
+              "value": "AI-Daily-Chronicle/1.0"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "=ai-daily-chronicle-{{ $json.date }}"
+            },
+            {
+              "name": "x-webhook-secret",
+              "value": "REPLACE_WITH_WEBHOOK_SECRET"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { event_type: 'publish-edition', client_payload: { date: $json.date, articleCount: $json.articles.length, edition: { date: $json.date, title: $json.title, articles: $json.articles } } } }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Select/create a Header Auth credential here: Name=Authorization, Value='Bearer <GitHub token>'. No token is stored in this JSON. For a generic (non-GitHub) receiver, change Config.webhookUrl, the jsonBody shape, and replace the x-webhook-secret header value (or move it into its own Header Auth credential)."
+    },
+    {
+      "id": "2ad4f7ff-02d2-402c-b0fd-20bf91bec1a6",
+      "name": "Log — Published",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        -200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4174c2fb-0011-49dd-8470-a63c7e0b4464",
+              "name": "status",
+              "value": "published",
+              "type": "string"
+            },
+            {
+              "id": "1d92f236-67ab-4331-8353-d08630ca8f5d",
+              "name": "date",
+              "value": "={{ $('Build Edition').first().json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "e4c631ff-ec91-4d4f-9f5d-4eb9af04ebe9",
+              "name": "count",
+              "value": "={{ $('Build Edition').first().json.articles.length }}",
+              "type": "number"
+            },
+            {
+              "id": "e747dd24-24a1-43a9-84c9-0b0b6cef7da3",
+              "name": "httpStatus",
+              "value": "={{ $json.statusCode }}",
+              "type": "number"
+            },
+            {
+              "id": "a3bdddb7-0f53-4f11-8f1f-0243f8aec565",
+              "name": "stats",
+              "value": "={{ $('Build Edition').first().json.stats }}",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fa8cf0c6-a549-4e4a-a935-988573dc9dbb",
+      "name": "Handle — Webhook Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        -40
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0b780ae5-c438-4cf8-9833-7d3e30295527",
+              "name": "status",
+              "value": "webhook-failed",
+              "type": "string"
+            },
+            {
+              "id": "8b7d258a-b0ff-4821-bc3b-9920a0c2e519",
+              "name": "date",
+              "value": "={{ $('Build Edition').first().json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "761aad58-e743-4de8-bea0-1c079e8d35d1",
+              "name": "count",
+              "value": "={{ $('Build Edition').first().json.articles.length }}",
+              "type": "number"
+            },
+            {
+              "id": "8d1327a7-bd1b-4ee1-8199-16ce5c58bd5c",
+              "name": "error",
+              "value": "={{ $json.error?.message || 'webhook POST failed' }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "notes": "Captures status/message only (no secret, no stack), then Stop and Error marks the execution failed so an error workflow can fire. Edition is in Build Edition output; re-post is safe (idempotent by date)."
+    },
+    {
+      "id": "bbf27f7b-6274-43dc-a90d-4675ff896809",
+      "name": "Stop — Webhook Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        -40
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "=Edition webhook failed for {{ $json.date }}: {{ $json.error }}"
+      }
+    },
+    {
+      "id": "ae60f675-2596-45ad-926b-9e97cd1eec01",
+      "name": "Log — Edition Only (dry run / too few)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        780,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "652a6b6b-fb42-4e5a-a9b9-4681a5c255c4",
+              "name": "status",
+              "value": "not-posted",
+              "type": "string"
+            },
+            {
+              "id": "cf8c8197-faf1-4faa-87c3-e916ead3fa60",
+              "name": "reason",
+              "value": "={{ $('Config').first().json.dryRun ? 'dryRun=true' : 'fewer than minArticles' }}",
+              "type": "string"
+            },
+            {
+              "id": "c8dc3be8-15b1-422f-9cbe-b2fa1d672157",
+              "name": "date",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "b316f980-c3d7-4bb5-b2f8-805e427210f6",
+              "name": "count",
+              "value": "={{ $json.articles.length }}",
+              "type": "number"
+            },
+            {
+              "id": "ea6d1a91-ff6c-4070-bdef-996d0a908f93",
+              "name": "articles",
+              "value": "={{ $json.articles }}",
+              "type": "array"
+            },
+            {
+              "id": "3ba1913d-c7d5-48c4-96ba-c6a0d3bd5ed4",
+              "name": "stats",
+              "value": "={{ $json.stats }}",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "notes": "Empty/thin-edition and dry-run case: full edition visible in execution history, nothing posted."
+    }
+  ],
+  "connections": {
+    "Schedule — Daily 06:30 IST": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger (test)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch — Hacker News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch — Dev.to",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch — TechCrunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch — The Verge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch — Ars Technica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch — Hacker News": {
+      "main": [
+        [
+          {
+            "node": "Normalize — Hacker News",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — Hacker News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize — Hacker News": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Failed — Hacker News": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch — Dev.to": {
+      "main": [
+        [
+          {
+            "node": "Normalize — Dev.to",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — Dev.to",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize — Dev.to": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Source Failed — Dev.to": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch — TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "Parse — TechCrunch XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — TechCrunch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse — TechCrunch XML": {
+      "main": [
+        [
+          {
+            "node": "Normalize — TechCrunch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — TechCrunch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize — TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Source Failed — TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Fetch — The Verge": {
+      "main": [
+        [
+          {
+            "node": "Parse — The Verge XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — The Verge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse — The Verge XML": {
+      "main": [
+        [
+          {
+            "node": "Normalize — The Verge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — The Verge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize — The Verge": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Source Failed — The Verge": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Fetch — Ars Technica": {
+      "main": [
+        [
+          {
+            "node": "Parse — Ars Technica XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — Ars Technica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse — Ars Technica XML": {
+      "main": [
+        [
+          {
+            "node": "Normalize — Ars Technica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Source Failed — Ars Technica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize — Ars Technica": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Source Failed — Ars Technica": {
+      "main": [
+        [
+          {
+            "node": "Merge — All Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Merge — All Sources": {
+      "main": [
+        [
+          {
+            "node": "Build Edition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Edition": {
+      "main": [
+        [
+          {
+            "node": "Guard — Enough Articles & Not Dry Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard — Enough Articles & Not Dry Run": {
+      "main": [
+        [
+          {
+            "node": "POST — Edition Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log — Edition Only (dry run / too few)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST — Edition Webhook": {
+      "main": [
+        [
+          {
+            "node": "Log — Published",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handle — Webhook Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle — Webhook Failed": {
+      "main": [
+        [
+          {
+            "node": "Stop — Webhook Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {},
+  "tags": []
+}
