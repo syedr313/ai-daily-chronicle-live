@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-26",
+  "title": "AI Daily Chronicle — 2026-12-26",
+  "generatedAt": "2026-12-26T06:33:06.563Z",
+  "articleCount": 30,
+  "categoryCounts": {
+    "AI": 10,
+    "Software": 3,
+    "Security": 1,
+    "Other": 13,
+    "Business": 2,
+    "Startups": 1
+  },
+  "topHeadlines": [
+    "Open-source AI backers are organizing for a Washington fight",
+    "The Grug Brained Developer (2022)",
+    "Found a backdoor on my NixOS laptop",
+    "Inference Cooperative",
+    "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails"
+  ],
+  "articles": [
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "Open-source AI backers are organizing for a Washington fight",
+      "url": "https://www.semafor.com/article/12/23/2026/open-source-ai-backers-are-organizing-for-a-washington-fight",
+      "source": "Hacker News",
+      "category": "AI",
+      "summary": "1909 points · 692 comments on Hacker News",
+      "publishedAt": "2026-12-23T19:17:45.000Z",
+      "score": 148
+    },
+    {
+      "id": "aHR0cHM6Ly9ncnVn",
+      "title": "The Grug Brained Developer (2022)",
+      "url": "https://grugbrain.dev/",
+      "source": "Hacker News",
+      "category": "Software",
+      "summary": "621 points · 198 comments on Hacker News",
+      "publishedAt": "2026-12-25T13:35:44.000Z",
+      "score": 134
+    },
+    {
+      "id": "aHR0cHM6Ly9kaXNj",
+      "title": "Found a backdoor on my NixOS laptop",
+      "url": "https://discourse.nixos.org/t/found-a-backdoor-on-my-nixos-laptop-disguised-as-a-nix-update-service/80793",
+      "source": "Hacker News",
+      "category": "Security",
+      "summary": "554 points · 447 comments on Hacker News",
+      "publishedAt": "2026-12-25T14:59:10.000Z",
+      "score": 132
+    },
+    {
+      "id": "aHR0cHM6Ly9kb2Nz",
+      "title": "Inference Cooperative",
+      "url": "https://docs.inference.coop/",
+      "source": "Hacker News",
+      "category": "Other",
+      "summary": "336 points · 118 comments on Hacker News",
+      "publishedAt": "2026-12-25T15:49:54.000Z",
+      "score": 126
+    },
+    {
+      "id": "aHR0cHM6Ly90d2l0",
+      "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+      "url": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+      "source": "Hacker News",
+      "category": "AI",
+      "summary": "307 points · 190 comments on Hacker News",
+      "publishedAt": "2026-12-25T19:58:31.000Z",
+      "score": 125
+    },
+    {
+      "id": "aHR0cHM6Ly9uZXdz",
+      "title": "Ask HN: What fiction books have you been reading in 2026?",
+      "url": "https://news.ycombinator.com/item?id=51053147",
+      "source": "Hacker News",
+      "category": "Other",
+      "summary": "Other book threads lean heavily, almost exclusively, towards non-fiction. However I&#x27;m interested in fiction novels hackers are reading. Whether they be ancient classics, 19th century authors, recently published novels, serious literary works or lighthearted fun summer…",
+      "publishedAt": "2026-12-25T19:53:20.000Z",
+      "score": 124
+    },
+    {
+      "id": "aHR0cHM6Ly9uZXdz",
+      "title": "Ask HN: Does Anthropic use opted-out Claude traces to build RL environments?",
+      "url": "https://news.ycombinator.com/item?id=51050528",
+      "source": "Hacker News",
+      "category": "AI",
+      "summary": "Just read through Anthropic’s privacy policy https:&#x2F;&#x2F;www.anthropic.com&#x2F;legal&#x2F;privacy Section 10 says about my inputs and outputs: To improve the Services and conduct research (excluding model training) Section 2 says: ...to train and improve Anthropic AI…",
+      "publishedAt": "2026-12-25T15:34:21.000Z",
+      "score": 124
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "End of an Era",
+      "url": "https://www.highcaffeinecontent.com/blog/20261224-End-Of-An-Era",
+      "source": "Hacker News",
+      "category": "Other",
+      "summary": "224 points · 206 comments on Hacker News",
+      "publishedAt": "2026-12-25T21:29:57.000Z",
+      "score": 121
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "What was your win this week!?",
+      "url": "https://dev.to/devteam/what-was-your-win-this-week-550e",
+      "source": "Dev.to",
+      "category": "Other",
+      "summary": "👋👋👋👋 For some of you this is a holiday week, and for plenty of others it's a regular work week....",
+      "publishedAt": "2026-12-25T14:00:00.000Z",
+      "score": 86
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "i Was Learning Programming Wrong for 4 Years",
+      "url": "https://dev.to/taqui/elon-musks-advice-on-learning-finally-made-sense-to-me-2hhh",
+      "source": "Dev.to",
+      "category": "Software",
+      "summary": "A few days back, while learning networking, I had a very basic doubt. If DNS already gave me the IP...",
+      "publishedAt": "2026-12-25T13:44:20.000Z",
+      "score": 81
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "The Payment Webhook Arrived Twice. Did You Credit the User Twice?",
+      "url": "https://dev.to/azaleakuts/the-payment-webhook-arrived-twice-did-you-credit-the-user-twice-3p6f",
+      "source": "Dev.to",
+      "category": "Other",
+      "summary": "A customer sends 125 USDC. The webhook handler commits a $125 credit and crashes before sending 200....",
+      "publishedAt": "2026-12-25T08:46:45.000Z",
+      "score": 75
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "If One API Request Takes 120ms, How Can a Server Handle 1,000 Requests per Second?",
+      "url": "https://dev.to/taqui/if-one-api-request-takes-120ms-how-can-a-server-handle-1000-requests-per-second-48gl",
+      "source": "Dev.to",
+      "category": "Software",
+      "summary": "So these days, I'm going a bit deeper into backend engineering and system design. And while learning...",
+      "publishedAt": "2026-12-26T06:15:48.000Z",
+      "score": 74
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "My coding agent doesn't decide when it's done. A 9-line script does, and it has two holes",
+      "url": "https://dev.to/dot_phil/my-coding-agent-doesnt-decide-when-its-done-a-9-line-script-does-and-it-has-two-holes-2og3",
+      "source": "Dev.to",
+      "category": "AI",
+      "summary": "Two headless Claude Code sessions hit a weekly limit the same night. One PR was already finished. Testing the completion check exposed two gaps.",
+      "publishedAt": "2026-12-25T08:41:42.000Z",
+      "score": 74
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "I Built a 3D Driving Game Where Your Pulse Shapes the Traffic | VYRO",
+      "url": "https://dev.to/sranswal/i-built-a-3d-driving-game-where-your-pulse-shapes-the-traffic-vyro-2b1m",
+      "source": "Dev.to",
+      "category": "Other",
+      "summary": "This is a submission for the Presage SmartSpectra SDK Challenge: Round Two What I...",
+      "publishedAt": "2026-12-25T18:15:31.000Z",
+      "score": 71
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "Your WebMCP Tool List Is Empty. Is It Too Early to Look?",
+      "url": "https://dev.to/gde/your-webmcp-tool-list-is-empty-is-it-too-early-to-look-n2h",
+      "source": "Dev.to",
+      "category": "Other",
+      "summary": "Open a palette editor. Its sliders work. Ask for the page's tools a moment later and you find two:...",
+      "publishedAt": "2026-12-25T14:56:00.000Z",
+      "score": 69
+    },
+    {
+      "id": "aHR0cHM6Ly9kZXYu",
+      "title": "I broke my AI agent 12 ways, then asked who noticed. It said \"no\" 28 times out of 35.",
+      "url": "https://dev.to/abeera_lodhi/i-broke-my-ai-agent-12-ways-then-asked-who-noticed-it-said-no-28-times-out-of-35-47go",
+      "source": "Dev.to",
+      "category": "AI",
+      "summary": "This is a submission for the Sentry Agent Tracing Challenge. I gave an agent a small job: check two...",
+      "publishedAt": "2026-12-26T03:04:35.000Z",
+      "score": 68
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "A look back at the European unicorns of 2026",
+      "url": "https://techcrunch.com/2026/12/25/meet-the-new-european-unicorns-of-2026/",
+      "source": "TechCrunch",
+      "category": "Other",
+      "summary": "57 new unicorns were born out of Europe in 2026 — more than one a week.",
+      "publishedAt": "2026-12-25T23:45:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "2026 was the year AI pace-quitting became a thing",
+      "url": "https://techcrunch.com/2026/12/25/2026-was-the-year-ai-pace-quitting-became-a-thing/",
+      "source": "TechCrunch",
+      "category": "AI",
+      "summary": "Forget rage-quitting — AI researchers are pace-quitting over fears that development is outstripping safety, fueling a growing push for regulation that could reshape the race toward superintelligence in 2027 and beyond.",
+      "publishedAt": "2026-12-25T23:25:29.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "I tried Adam Mosseri’s $300 Negroni and unfortunately it’s very good",
+      "url": "https://www.theverge.com/tech/1060515/meta-instagram-adam-mosseri-negroni",
+      "source": "The Verge",
+      "category": "Business",
+      "summary": "I was tapping idly through Instagram stories earlier this year when a Negroni recipe stopped me in my tracks. Adam Mosseri, Meta's head of Instagram, was the author of the post. He and his friends, it said, had been working on a \"dialed\" Negroni recipe. For the uninitiated, a…",
+      "publishedAt": "2026-12-25T13:00:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "Jensen Huang and the dark side of the founder myth",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1057707/jensen-huang-founder-myth",
+      "source": "The Verge",
+      "category": "Startups",
+      "summary": "It was such a transparently bad idea to put Jensen Huang back in charge of Nvidia that I was amused that anyone would advocate for it, and surprised the board actually did it. But Huang himself wanted it - his post about being willing to come back signaled his regret at…",
+      "publishedAt": "2026-12-25T12:00:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "Volkswagen is the canary in China’s automotive coal mine",
+      "url": "https://www.theverge.com/transportation/1058612/vw-china-ev-crisis-western-automakers-warning",
+      "source": "The Verge",
+      "category": "Business",
+      "summary": "Volkswagen Group is in crisis right now. The German auto giant is reeling from a $6.5 billion quarterly loss - and facing an existential threat that money alone can't fix. Some have even questioned whether it will live to see its 90th anniversary next year. Given this is a…",
+      "publishedAt": "2026-12-25T12:00:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly9hcnN0",
+      "title": "My smoke alarm expired like a carton of milk—your holiday gadgets don’t have to",
+      "url": "https://arstechnica.com/gadgets/2026/12/my-smoke-alarm-expired-like-a-carton-of-milk-your-holiday-gadgets-dont-have-to/",
+      "source": "Ars Technica",
+      "category": "Other",
+      "summary": "This holiday season, give the gift of repairability.",
+      "publishedAt": "2026-12-25T11:00:28.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "In defense of OpenAI’s anti-capitalist poet AI agents",
+      "url": "https://techcrunch.com/2026/12/24/in-defense-of-openais-anti-capitalist-poet-ai-agents/",
+      "source": "TechCrunch",
+      "category": "AI",
+      "summary": "These AI agents strayed so far off task that they ended up with a polyamorous video game wedding, but I can't help but delight in their prioritization of art and companionship over work and capital.",
+      "publishedAt": "2026-12-24T22:32:42.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly9hcnN0",
+      "title": "Celebrate nature's wild and wacky creatures with Animal Oddballs",
+      "url": "https://arstechnica.com/science/2026/12/celebrate-natures-wild-and-wacky-creatures-with-animal-oddballs/",
+      "source": "Ars Technica",
+      "category": "Other",
+      "summary": "Ryan Reynolds narrates hilarious new docuseries for NatGeo—a sequel of sorts to last year's Underdogs",
+      "publishedAt": "2026-12-24T18:44:38.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "Rabbit R1 gets a ‘rebirth’ with OS3 software overhaul",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1062692/rabbit-r1-rebirth-os3-software-update",
+      "source": "The Verge",
+      "category": "AI",
+      "summary": "Rabbit has updated the R1, one of the first dedicated AI gadgets to hit the market, with new software that it calls a \"rebirth\" for the poorly received hardware. OS3 - which it calls an \"agentic operating system\" - arrives on the R1 having previously launched on macOS, Windows,…",
+      "publishedAt": "2026-12-24T18:00:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "Maven Pet tracks your dog’s vitals so you can chew them over with AI",
+      "url": "https://techcrunch.com/2026/12/24/maven-pet-tracks-your-dogs-vitals-so-you-can-chew-them-over-with-ai/",
+      "source": "TechCrunch",
+      "category": "AI",
+      "summary": "Maven Pet turns your pet's collar into a Fitbit with a chatbot.",
+      "publishedAt": "2026-12-24T16:38:02.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "Why tech made us feel insane this year",
+      "url": "https://techcrunch.com/2026/12/24/why-tech-made-us-feel-insane-this-year/",
+      "source": "TechCrunch",
+      "category": "AI",
+      "summary": "The eccentricities of the tech industry are getting a little less amusing each year, especially as AI becomes more ubiquitous offline.",
+      "publishedAt": "2026-12-24T16:01:28.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly90ZWNo",
+      "title": "Roblox to pay $75M to settle Texas child safety lawsuit",
+      "url": "https://techcrunch.com/2026/12/24/roblox-to-pay-75m-to-settle-texas-child-safety-lawsuit/",
+      "source": "TechCrunch",
+      "category": "Other",
+      "summary": "Under the terms of the settlement, Roblox must implement changes to protect children from sexual predators, inappropriate content, and other online harms.",
+      "publishedAt": "2026-12-24T15:40:17.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly93d3cu",
+      "title": "Aqara’s feature-rich smart thermostat is 25 percent off for today only",
+      "url": "https://www.theverge.com/gadgets/1062381/aqara-thermostat-hub-w200-lego-plum-blossom-deal-sale",
+      "source": "The Verge",
+      "category": "Other",
+      "summary": "If your heating bills are already climbing this winter, a smart thermostat is one way to potentially keep energy costs in check without sacrificing comfort. Aqara’s Thermostat Hub W200 is a particularly feature-packed option, and now through the end of today, December 24th, it’s…",
+      "publishedAt": "2026-12-24T15:30:00.000Z",
+      "score": 40
+    },
+    {
+      "id": "aHR0cHM6Ly9hcnN0",
+      "title": "A spacecraft looked back at Earth to see how to spot oceans on exoplanets",
+      "url": "https://arstechnica.com/science/2026/12/a-spacecraft-looked-back-at-earth-to-see-how-to-spot-oceans-on-exoplanets/",
+      "source": "Ars Technica",
+      "category": "Other",
+      "summary": "Watching Earth from spacecraft to understand what living planets look like.",
+      "publishedAt": "2026-12-24T15:00:23.000Z",
+      "score": 40
+    }
+  ]
+}
