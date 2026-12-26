@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://syedr313.github.io/ai-daily-chronicle-live/sitemap.xml
